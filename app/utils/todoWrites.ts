@@ -38,5 +38,7 @@ export function trackTodoListLoad() {
 // `<NuxtForm>` runs the create, so follow its pending state; once, for the app, so a create
 // started before a page remount is still counted
 if (import.meta.client) {
+  // a create from another page can already be pending when this file first loads
+  if (createTodo.pending) startTodoWrite()
   watch(() => createTodo.pending, pending => pending ? startTodoWrite() : endTodoWrite())
 }
