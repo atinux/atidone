@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { createError } from 'nuxt/server'
+import { createError, getRequestURL } from 'nuxt/server'
 import { db, schema } from 'hub:db'
 import { and, eq } from 'drizzle-orm'
 
@@ -11,7 +11,7 @@ export const listTodos = defineQuery(async ({ event }) => {
 })
 
 // Insert a todo for the current user, also without JavaScript through `<NuxtForm>`
-export const createTodo = defineForm(newTodoSchema, async ({ title }, { event, refresh }) => {
+export const createTodo = defineForm(newTodoSchema, async ({ title }, { event, refresh, redirect }) => {
   const { user } = await requireUserSession(event)
 
   const todos = await db.insert(schema.todos).values({
@@ -20,6 +20,10 @@ export const createTodo = defineForm(newTodoSchema, async ({ title }, { event, r
     createdAt: new Date()
   }).returning()
 
+  // without JavaScript the form posts to the page itself: redirect, so a reload does not post again.
+  // calls from JavaScript go to `/_functions/…` and get the new list instead.
+  const { pathname } = getRequestURL(event)
+  if (!pathname.startsWith('/_functions/')) redirect(pathname)
   refresh(listTodos)
   return todos[0]!
 })
