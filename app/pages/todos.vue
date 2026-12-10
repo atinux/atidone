@@ -10,19 +10,29 @@ const { title } = createTodo.fields
 const titleInput = useTemplateRef('title-input')
 
 // Each write sends back the list it read, and the page keeps the list from the write that started
-// last. That write may have read before an earlier one committed, so refetch once overlapping writes finish.
+// last. That write may have read before an earlier one committed, so refetch once overlapping writes
+// finish. A write that starts during that refetch overlaps it too: refetch again after it, which
+// also cancels the older refetch.
 let writes = 0
+let refetches = 0
 let overlapped = false
 function startWrite() {
-  if (writes++) overlapped = true
+  if (writes++ || refetches) overlapped = true
 }
 async function endWrite() {
   if (--writes === 0 && overlapped) {
     overlapped = false
-    await refresh()
+    refetches++
+    await refresh().finally(() => refetches--)
   }
 }
-watch(() => createTodo.pending, pending => pending ? startWrite() : endWrite())
+// immediate, so a creation still pending from before this page mounted is counted, and since the
+// page's own load may have read the list before it committed, it gets a refetch when it ends
+watch(() => createTodo.pending, (pending, wasPending) => {
+  if (pending && wasPending === undefined) overlapped = true
+  if (pending) startWrite()
+  else if (wasPending) endWrite()
+}, { immediate: true })
 
 function onCreated(todo: Todo) {
   toast.add({ title: `Todo "${todo.title}" created.` })
