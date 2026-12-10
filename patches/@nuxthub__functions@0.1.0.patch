@@ -1,0 +1,40 @@
+diff --git a/dist/runtime/app/form.js b/dist/runtime/app/form.js
+index 932e5fc33631af5bcc71626498813152660702ea..cf9ca63fb0af0007620fa069686a4045e83212fc 100644
+--- a/dist/runtime/app/form.js
++++ b/dist/runtime/app/form.js
+@@ -1,5 +1,5 @@
+ import { reactive } from "vue";
+-import { navigateTo, refreshNuxtData, tryUseNuxtApp, useAsyncData, useNuxtApp, useRouter } from "#app";
++import { navigateTo, refreshNuxtData, tryUseNuxtApp, useAsyncData, useNuxtApp, useRequestFetch, useRouter } from "#app";
+ // an import, not the global: Nuxt 5 no longer sets `globalThis.$fetch` in the browser
+ import { $fetch } from "#imports";
+ import { parse, stringify } from "devalue";
+@@ -352,8 +352,10 @@ function createInstance(id, stateId) {
+ 		}
+ 	}));
+ }
+-async function fetchQuery(id, arg) {
+-	const text = await $fetch(`/_functions/${id}`, {
++async function fetchQuery(id, arg, nuxtApp) {
++	// during SSR, forward the request's cookies and headers, as `useFetch` does
++	const fetch = import.meta.server && nuxtApp ? await nuxtApp.runWithContext(() => useRequestFetch()) : $fetch;
++	const text = await fetch(`/_functions/${id}`, {
+ 		query: arg === undefined ? undefined : { arg: stringify(arg) },
+ 		parseResponse: (text) => text.startsWith("{") ? JSON.parse(text) : text
+ 	});
+@@ -376,11 +378,13 @@ function readShared(nuxtApp, key, fetch) {
+ */
+ function createQueryCall(id, arg) {
+ 	const key = queryKey(id, arg);
++	// the app the call was made in: a caller such as Pinia Colada awaits it later, outside that context
++	const nuxtApp = tryUseNuxtApp() ?? clientApp;
+ 	let promise;
+-	const run = () => promise ??= readShared(tryUseNuxtApp() ?? clientApp, key, () => fetchQuery(id, arg));
++	const run = () => promise ??= readShared(nuxtApp, key, () => fetchQuery(id, arg, nuxtApp));
+ 	return {
+ 		key,
+-		[fetchCall]: () => fetchQuery(id, arg),
++		[fetchCall]: () => fetchQuery(id, arg, nuxtApp),
+ 		then: (onFulfilled, onRejected) => run().then(onFulfilled, onRejected),
+ 		catch: (onRejected) => run().catch(onRejected),
+ 		finally: (onFinally) => run().finally(onFinally),

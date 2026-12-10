@@ -16,13 +16,7 @@ const { mutate: addTodo } = useMutation({
   mutation: (title: string) => {
     if (!title.trim()) throw new Error('Title is required')
 
-    return $fetch<Todo>('/api/todos', {
-      method: 'POST',
-      body: {
-        title,
-        completed: 0
-      }
-    })
+    return createTodo({ title })
   },
 
   onMutate(title) {
@@ -78,12 +72,8 @@ const { mutate: addTodo } = useMutation({
       queryCache.setQueryData(todosQuery.key, oldTodos)
     }
 
-    if (isNuxtZodError(err)) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const title = (err as any).data.data.issues
-        .map((issue: { message: string }) => issue.message)
-        .join('\n')
-      toast.add({ title, color: 'error' })
+    if (err instanceof FormInvalidError) {
+      toast.add({ title: err.message, color: 'error' })
     }
     else {
       console.error(err)
@@ -92,14 +82,9 @@ const { mutate: addTodo } = useMutation({
   }
 })
 
-const { mutate: toggleTodo } = useMutation({
+const { mutate: toggle } = useMutation({
   mutation: (todo: Todo) =>
-    $fetch<Todo>(`/api/todos/${todo.id}`, {
-      method: 'PATCH',
-      body: {
-        completed: !todo.completed
-      }
-    }),
+    toggleTodo({ id: todo.id, completed: !todo.completed }),
 
   onMutate(todo) {
     const oldTodos = queryCache.getQueryData(todosQuery.key) || []
@@ -137,8 +122,8 @@ const { mutate: toggleTodo } = useMutation({
   }
 })
 
-const { mutate: deleteTodo } = useMutation({
-  mutation: (todo: Todo) => $fetch<Todo>(`/api/todos/${todo.id}`, { method: 'DELETE' }),
+const { mutate: remove } = useMutation({
+  mutation: (todo: Todo) => deleteTodo({ id: todo.id }),
 
   onMutate(todo) {
     const oldTodos = queryCache.getQueryData(todosQuery.key) || []
@@ -211,7 +196,7 @@ const { mutate: deleteTodo } = useMutation({
         <USwitch
           :model-value="Boolean(todo.completed)"
           :disabled="todo.id < 0"
-          @update:model-value="toggleTodo(todo)"
+          @update:model-value="toggle(todo)"
         />
 
         <UButton
@@ -220,7 +205,7 @@ const { mutate: deleteTodo } = useMutation({
           size="xs"
           icon="i-lucide-x"
           :disabled="todo.id < 0"
-          @click="deleteTodo(todo)"
+          @click="remove(todo)"
         />
       </li>
     </ul>
