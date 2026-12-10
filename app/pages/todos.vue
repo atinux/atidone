@@ -5,11 +5,29 @@ definePageMeta({
 
 const toast = useToast()
 
-const { data: todos } = await useServerQuery(listTodos)
+const { data: todos, refresh } = await useServerQuery(listTodos)
 const { title } = createTodo.fields
+const titleInput = useTemplateRef('title-input')
+
+// Each write sends back the list it read, and the page keeps the list from the write that started
+// last. That write may have read before an earlier one committed, so refetch once overlapping writes finish.
+let writes = 0
+let overlapped = false
+function startWrite() {
+  if (writes++) overlapped = true
+}
+async function endWrite() {
+  if (--writes === 0 && overlapped) {
+    overlapped = false
+    await refresh()
+  }
+}
+watch(() => createTodo.pending, pending => pending ? startWrite() : endWrite())
 
 function onCreated(todo: Todo) {
   toast.add({ title: `Todo "${todo.title}" created.` })
+  // clicking the button moves focus away from the input
+  titleInput.value?.inputRef?.focus()
 }
 
 // field issues show under the input; this is for a failed request, such as an expired session
@@ -20,14 +38,17 @@ function onCreateError(err: unknown) {
 
 async function toggle(todo: Todo, completed: boolean) {
   const action = toggleTodo.for(todo.id)
-  if (!await action.execute({ id: todo.id, completed })) {
+  startWrite()
+  const ok = await action.execute({ id: todo.id, completed }).finally(endWrite)
+  if (!ok) {
     toast.add({ title: action.error!.message, color: 'error' })
   }
 }
 
 async function remove(todo: Todo) {
   const action = deleteTodo.for(todo.id)
-  if (await action.execute({ id: todo.id })) {
+  startWrite()
+  if (await action.execute({ id: todo.id }).finally(endWrite)) {
     toast.add({ title: `Todo "${todo.title}" deleted.` })
   }
   else {
@@ -51,6 +72,7 @@ async function remove(todo: Todo) {
         class="flex-1"
       >
         <UInput
+          ref="title-input"
           v-bind="title.as('text')"
           class="w-full"
           placeholder="Make a Nuxt demo"
