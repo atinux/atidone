@@ -5,34 +5,10 @@ definePageMeta({
 
 const toast = useToast()
 
-const { data: todos, refresh } = await useServerQuery(listTodos)
+trackTodoListLoad()
+const { data: todos } = await useServerQuery(listTodos)
 const { title } = createTodo.fields
 const titleInput = useTemplateRef('title-input')
-
-// Each write sends back the list it read, and the page keeps the list from the write that started
-// last. That write may have read before an earlier one committed, so refetch once overlapping writes
-// finish. A write that starts during that refetch overlaps it too: refetch again after it, which
-// also cancels the older refetch.
-let writes = 0
-let refetches = 0
-let overlapped = false
-function startWrite() {
-  if (writes++ || refetches) overlapped = true
-}
-async function endWrite() {
-  if (--writes === 0 && overlapped) {
-    overlapped = false
-    refetches++
-    await refresh().finally(() => refetches--)
-  }
-}
-// immediate, so a creation still pending from before this page mounted is counted, and since the
-// page's own load may have read the list before it committed, it gets a refetch when it ends
-watch(() => createTodo.pending, (pending, wasPending) => {
-  if (pending && wasPending === undefined) overlapped = true
-  if (pending) startWrite()
-  else if (wasPending) endWrite()
-}, { immediate: true })
 
 function onCreated(todo: Todo) {
   toast.add({ title: `Todo "${todo.title}" created.` })
@@ -48,17 +24,14 @@ function onCreateError(err: unknown) {
 
 async function toggle(todo: Todo, completed: boolean) {
   const action = toggleTodo.for(todo.id)
-  startWrite()
-  const ok = await action.execute({ id: todo.id, completed }).finally(endWrite)
-  if (!ok) {
+  if (!await trackTodoWrite(() => action.execute({ id: todo.id, completed }))) {
     toast.add({ title: action.error!.message, color: 'error' })
   }
 }
 
 async function remove(todo: Todo) {
   const action = deleteTodo.for(todo.id)
-  startWrite()
-  if (await action.execute({ id: todo.id }).finally(endWrite)) {
+  if (await trackTodoWrite(() => action.execute({ id: todo.id }))) {
     toast.add({ title: `Todo "${todo.title}" deleted.` })
   }
   else {
