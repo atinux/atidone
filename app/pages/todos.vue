@@ -4,57 +4,26 @@ definePageMeta({
 })
 
 const toast = useToast()
-
 const { data: todos } = await useServerQuery(listTodos)
 const { title } = createTodo.fields
-const titleInput = useTemplateRef('title-input')
-
-function onCreated(todo: Todo) {
-  toast.add({ title: `Todo "${todo.title}" created.` })
-  // clicking the button moves focus away from the input
-  titleInput.value?.inputRef?.focus()
-}
-
-// field issues show under the input; this is for a failed request, such as an expired session
-function onCreateError(err: unknown) {
-  console.error(err)
-  toast.add({ title: 'Unexpected Error', color: 'error' })
-}
-
-async function toggle(todo: Todo, completed: boolean) {
-  const action = toggleTodo.for(todo.id)
-  if (!await action.execute({ id: todo.id, completed })) {
-    toast.add({ title: action.error!.message, color: 'error' })
-  }
-}
-
-async function remove(todo: Todo) {
-  const action = deleteTodo.for(todo.id)
-  if (await action.execute({ id: todo.id })) {
-    toast.add({ title: `Todo "${todo.title}" deleted.` })
-  }
-  else {
-    toast.add({ title: action.error!.message, color: 'error' })
-  }
-}
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
     <!-- works without JavaScript: the page posts to itself and renders the issues -->
+    <!-- @error is for a failed request, such as an expired session; field issues show under the input -->
     <NuxtForm
       :form="createTodo"
       :preflight="newTodoSchema"
       class="flex items-start gap-2"
-      @success="onCreated"
-      @error="onCreateError"
+      @success="toast.add({ title: `Todo &quot;${$event.title}&quot; created.` })"
+      @error="toast.add({ title: 'Unexpected Error', color: 'error' })"
     >
       <UFormField
         :error="title.issues()?.[0]?.message"
         class="flex-1"
       >
         <UInput
-          ref="title-input"
           v-bind="title.as('text')"
           class="w-full"
           placeholder="Make a Nuxt demo"
@@ -63,10 +32,12 @@ async function remove(todo: Todo) {
         />
       </UFormField>
 
+      <!-- @mousedown.prevent keeps the focus in the input, ready for the next todo -->
       <UButton
         type="submit"
         icon="i-lucide-plus"
         :loading="createTodo.pending"
+        @mousedown.prevent
       />
     </NuxtForm>
 
@@ -76,15 +47,23 @@ async function remove(todo: Todo) {
         :key="todo.id"
         class="flex items-center gap-4 py-2"
       >
-        <span
-          class="flex-1 font-medium"
-          :class="[todo.completed ? 'line-through text-gray-500' : '']"
-        >{{ todo.title }}</span>
+        <div class="flex-1">
+          <span
+            class="font-medium"
+            :class="[todo.completed ? 'line-through text-gray-500' : '']"
+          >{{ todo.title }}</span>
+          <p
+            v-if="toggleTodo.for(todo.id).error || deleteTodo.for(todo.id).error"
+            class="text-sm text-error"
+          >
+            {{ toggleTodo.for(todo.id).error?.message ?? deleteTodo.for(todo.id).error?.message }}
+          </p>
+        </div>
 
         <USwitch
           :model-value="Boolean(todo.completed)"
           :loading="toggleTodo.for(todo.id).pending"
-          @update:model-value="toggle(todo, $event)"
+          @update:model-value="toggleTodo.for(todo.id).execute({ id: todo.id, completed: $event })"
         />
 
         <UButton
@@ -93,7 +72,7 @@ async function remove(todo: Todo) {
           size="xs"
           icon="i-lucide-x"
           :loading="deleteTodo.for(todo.id).pending"
-          @click="remove(todo)"
+          @click="deleteTodo.for(todo.id).execute({ id: todo.id })"
         />
       </li>
     </ul>
