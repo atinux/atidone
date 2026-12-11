@@ -185,17 +185,8 @@ importers:
         specifier: ^0.10.12
         version: 0.10.12(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@nuxt/schema@4.6.4)(@vitejs/devtools@0.8.2)(confbox@0.3.2)(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)))(dotenv@17.4.2)(giget@3.3.1)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(rolldown@1.4.0)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))(vue-tsc@3.3.14(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2))
       '@nuxthub/functions':
-        specifier: ^0.1.1
-        version: 0.1.1(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nuxt@4.7.1(49e3536d7b5749947dcd26c469bcf1c4))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
-      '@pinia/colada':
-        specifier: ^1.4.9
-        version: 1.4.9(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2))
-      '@pinia/colada-nuxt':
-        specifier: ^1.2.1
-        version: 1.2.1(@nuxt/schema@4.6.4)(@pinia/colada@1.4.9(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
-      '@pinia/nuxt':
-        specifier: ^1.0.3
-        version: 1.0.3(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
+        specifier: https://pkg.pr.new/@nuxthub/functions@1d728db
+        version: https://pkg.pr.new/@nuxthub/functions@1d728db(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nuxt@4.7.1(49e3536d7b5749947dcd26c469bcf1c4))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
@@ -208,9 +199,6 @@ importers:
       nuxt-auth-utils:
         specifier: ^0.6.1
         version: 0.6.1(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
-      pinia:
-        specifier: ^4.1.0
-        version: 4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2))
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -1817,8 +1805,9 @@ packages:
       '@vercel/blob':
         optional: true
 
-  '@nuxthub/functions@0.1.1':
-    resolution: {integrity: sha512-nd7v+CmSHeIspwgwq8zSTa1fxps8weeGPJkjSrkGSoYviPLuLyLttF/SjrcPNFrF1/UYTgTqntlFyAyM5YWmYw==}
+  '@nuxthub/functions@https://pkg.pr.new/@nuxthub/functions@1d728db':
+    resolution: {integrity: sha512-slJOGCYLdJeIqk2jYgciz2oZbiPS2dxi/KICLIKY/R01fwCAKAVF3yrLOOnbelgUtNTKVcDQyIKdatHtKtzSrA==, tarball: https://pkg.pr.new/@nuxthub/functions@1d728db}
+    version: 0.0.0-preview-1d728db
     peerDependencies:
       nuxt: ^4.7.0 || >=5.0.0-0
 
@@ -1847,25 +1836,11 @@ packages:
     resolution: {integrity: sha512-m7X9U6BG2+J+R1lSOdCiITLLrxm+cWlNI3HUFA92oLO77ObGNzaKdh8pMLqdZcshtkKuV84olNNXDfMc4FezBQ==}
     engines: {node: '>=10'}
 
-  '@pinia/colada-nuxt@1.2.1':
-    resolution: {integrity: sha512-5KLb1HSbVIG+kpr5VdYzudOQPvTkFYX79hDOGzVjDk3JaKX9RyJ4E/PK3oO14R+brcHtWuINjqVyn0pQaSMU1Q==}
-    peerDependencies:
-      '@pinia/colada': '>=1.4.9'
-      '@pinia/colada-devtools': ^2.1.0
-    peerDependenciesMeta:
-      '@pinia/colada-devtools':
-        optional: true
-
   '@pinia/colada@1.4.9':
     resolution: {integrity: sha512-3kMNQYjSTfFmyiqfE8CTDv2giY1I76j5ZbijhFI4+rnkEBA79PLBPqUKNILACC53Py/XL8jPACeO5jWyXQn51Q==}
     peerDependencies:
       pinia: ^2.2.6 || ^3.0.0 || ^4.0.2
       vue: ^3.5.41
-
-  '@pinia/nuxt@1.0.3':
-    resolution: {integrity: sha512-riI5CHfiQUNqFJjY+KuopkOtxSiex2CQYEHdQHiZRhS20ebtkiXQXtYbL/ecni3vhOJvW1PyVfPT7j5SzwvpLQ==}
-    peerDependencies:
-      pinia: ^4.1.0
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
@@ -8477,7 +8452,7 @@ snapshots:
       - uploadthing
       - vue-tsc
 
-  '@nuxthub/functions@0.1.1(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nuxt@4.7.1(49e3536d7b5749947dcd26c469bcf1c4))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))':
+  '@nuxthub/functions@https://pkg.pr.new/@nuxthub/functions@1d728db(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nuxt@4.7.1(49e3536d7b5749947dcd26c469bcf1c4))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))':
     dependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
       '@standard-schema/spec': 1.1.0
@@ -8530,43 +8505,12 @@ snapshots:
 
   '@phc/format@1.0.0': {}
 
-  '@pinia/colada-nuxt@1.2.1(@nuxt/schema@4.6.4)(@pinia/colada@1.4.9(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))':
-    dependencies:
-      '@nuxt/kit': 4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
-      '@pinia/colada': 1.4.9(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2))
-    transitivePeerDependencies:
-      - '@nuxt/schema'
-      - confbox
-      - dotenv
-      - giget
-      - jiti
-      - magic-string
-      - mlly
-      - oxc-parser
-      - rolldown
-      - unplugin
-
   '@pinia/colada@1.4.9(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2))':
     dependencies:
-      nostics: 1.3.0
+      nostics: 1.4.0
       pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2))
       vue: 3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)
-
-  '@pinia/nuxt@1.0.3(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))':
-    dependencies:
-      '@nuxt/kit': 4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2))
-      pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)(vue@3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2))
-    transitivePeerDependencies:
-      - '@nuxt/schema'
-      - confbox
-      - dotenv
-      - giget
-      - jiti
-      - magic-string
-      - mlly
-      - oxc-parser
-      - rolldown
-      - unplugin
+    optional: true
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -11992,6 +11936,7 @@ snapshots:
       vue: 3.5.47(typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2)
     optionalDependencies:
       typescript: typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2
+    optional: true
 
   pkce-challenge@5.0.1: {}
 

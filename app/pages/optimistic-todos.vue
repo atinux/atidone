@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { todosQuery } from '~/queries/todos'
-
 definePageMeta({
   middleware: 'auth'
 })
@@ -8,152 +6,48 @@ const newTodo = ref('')
 
 const toast = useToast()
 const { user } = useUserSession()
-const queryCache = useQueryCache()
 
-const { data: todos } = useQuery(todosQuery)
+// the same entry as /todos, so writes on either page show on both
+const { data: todos, refresh } = await useServerQuery(listTodos)
 
-const { mutate: addTodo } = useMutation({
-  mutation: (title: string) => {
-    if (!title.trim()) throw new Error('Title is required')
-
-    return createTodo({ title })
-  },
-
-  onMutate(title) {
-    // let the user enter new todos right away!
-    newTodo.value = ''
-    const oldTodos = queryCache.getQueryData(todosQuery.key) || []
-    const newTodoItem = {
-      title,
-      completed: 0,
-      // a negative id to differentiate them from the server ones
-      id: -Date.now(),
-      createdAt: new Date(),
-      userId: user.value!.id
-    } satisfies Todo
-    // we use newTodos to check for the cache consistency
-    // a better way would be to save the entry time
-    // const when = queryCache.getEntries({ key: ['todos'], exact: true }).at(0)?.when
-    const newTodos = [...oldTodos, newTodoItem]
-    queryCache.setQueryData(todosQuery.key, newTodos)
-
-    queryCache.cancelQueries({ key: todosQuery.key, exact: true })
-
-    return { oldTodos, newTodos, newTodoItem }
-  },
-
-  onSuccess(todo, _, { newTodoItem }) {
-    // update the todo with the information from the server
-    // since we are invalidating queries, this allows us to progressively
-    // update the todo list even if the user is adding a lot very quickly
-    const todoList = queryCache.getQueryData(todosQuery.key) || []
-    const todoIndex = todoList.findIndex(t => t.id === newTodoItem.id)
-    if (todoIndex >= 0) {
-      queryCache.setQueryData(
-        todosQuery.key,
-        todoList.toSpliced(todoIndex, 1, todo)
-      )
-    }
-  },
-
-  onSettled() {
-    // always refetch the todos after a mutation
-    queryCache.invalidateQueries({ key: todosQuery.key })
-  },
-
-  onError(err, _title, { oldTodos, newTodos }) {
-    // oldTodos can be undefined if onMutate errors
-    // we also want to check if the oldTodos are still in the cache
-    // because the cache could have been updated by another query
-    if (
-      newTodos != null
-      && newTodos === queryCache.getQueryData(todosQuery.key)
-    ) {
-      queryCache.setQueryData(todosQuery.key, oldTodos)
-    }
-
-    if (err instanceof FormInvalidError) {
-      toast.add({ title: err.message, color: 'error' })
-    }
-    else {
-      console.error(err)
-      toast.add({ title: 'Unexpected Error', color: 'error' })
-    }
+function onError(err: unknown) {
+  if (err instanceof FormInvalidError) {
+    toast.add({ title: err.message, color: 'error' })
   }
-})
-
-const { mutate: toggle } = useMutation({
-  mutation: (todo: Todo) =>
-    toggleTodo({ id: todo.id, completed: !todo.completed }),
-
-  onMutate(todo) {
-    const oldTodos = queryCache.getQueryData(todosQuery.key) || []
-    const todoIndex = oldTodos.findIndex(t => t.id === todo.id)
-    let newTodos = oldTodos
-    if (todoIndex >= 0) {
-      newTodos = oldTodos.toSpliced(todoIndex, 1, {
-        ...todo,
-        completed: todo.completed ? 0 : 1
-      })
-      queryCache.setQueryData(todosQuery.key, newTodos)
-    }
-
-    queryCache.cancelQueries({ key: todosQuery.key, exact: true })
-
-    return { oldTodos, newTodos }
-  },
-
-  onSettled() {
-    // always refetch the todos after a mutation
-    queryCache.invalidateQueries({ key: todosQuery.key, exact: true })
-  },
-
-  onError(err, todo, { oldTodos, newTodos }) {
-    // oldTodos can be undefined if onMutate errors
-    if (
-      newTodos != null
-      && newTodos === queryCache.getQueryData(todosQuery.key)
-    ) {
-      queryCache.setQueryData(todosQuery.key, oldTodos)
-    }
-
+  else {
     console.error(err)
     toast.add({ title: 'Unexpected Error', color: 'error' })
+    // a failed write sends no data back, and the list may have changed, such as a todo deleted in another tab
+    refresh()
   }
-})
+}
 
-const { mutate: remove } = useMutation({
-  mutation: (todo: Todo) => deleteTodo({ id: todo.id }),
+// Each write shows its change at once. The response sends `listTodos` back, and its data replaces
+// the change in the same render; a failure removes only this write's change.
 
-  onMutate(todo) {
-    const oldTodos = queryCache.getQueryData(todosQuery.key) || []
-    const todoIndex = oldTodos.findIndex(t => t.id === todo.id)
-    let newTodos = oldTodos
-    if (todoIndex >= 0) {
-      newTodos = oldTodos.toSpliced(todoIndex, 1)
-      queryCache.setQueryData(todosQuery.key, newTodos)
-    }
+// a negative id marks a todo the server hasn't saved yet
+let nextTemporaryId = 0
+function addTodo(title: string) {
+  if (!title.trim()) return
+  // let the user enter new todos right away!
+  newTodo.value = ''
+  const id = --nextTemporaryId
+  createTodo({ title }).updates(
+    listTodos.withOverride(list => [...list, { id, title, completed: 0, createdAt: new Date(), userId: user.value!.id }])
+  ).catch(onError)
+}
 
-    queryCache.cancelQueries({ key: todosQuery.key, exact: true })
+function toggle(todo: Todo) {
+  toggleTodo({ id: todo.id, completed: !todo.completed }).updates(
+    listTodos.withOverride(list => list.map(t => t.id === todo.id ? { ...t, completed: t.completed ? 0 : 1 } : t))
+  ).catch(onError)
+}
 
-    return { oldTodos, newTodos }
-  },
-
-  onSettled() {
-    // always refetch the todos after a mutation
-    queryCache.invalidateQueries({ key: todosQuery.key, exact: true })
-  },
-
-  onError(err, todo, { oldTodos, newTodos }) {
-    // oldTodos can be undefined if onMutate errors
-    if (newTodos != null && newTodos === queryCache.getQueryData(todosQuery.key)) {
-      queryCache.setQueryData(todosQuery.key, oldTodos)
-    }
-
-    console.error(err)
-    toast.add({ title: 'Unexpected Error', color: 'error' })
-  }
-})
+function remove(todo: Todo) {
+  deleteTodo({ id: todo.id }).updates(
+    listTodos.withOverride(list => list.filter(t => t.id !== todo.id))
+  ).catch(onError)
+}
 </script>
 
 <template>

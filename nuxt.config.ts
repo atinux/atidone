@@ -4,8 +4,6 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@nuxthub/core',
     'nuxt-auth-utils',
-    '@pinia/nuxt',
-    '@pinia/colada-nuxt',
     '@nuxthub/functions'
   ],
   devtools: {

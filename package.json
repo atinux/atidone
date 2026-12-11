@@ -17,15 +17,11 @@
     "@libsql/client": "^0.18.0",
     "@nuxt/ui": "^4.12.0",
     "@nuxthub/core": "^0.10.12",
-    "@nuxthub/functions": "^0.1.1",
-    "@pinia/colada": "^1.4.9",
-    "@pinia/colada-nuxt": "^1.2.1",
-    "@pinia/nuxt": "^1.0.3",
+    "@nuxthub/functions": "https://pkg.pr.new/@nuxthub/functions@1d728db",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.1",
-    "pinia": "^4.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
