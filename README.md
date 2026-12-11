@@ -14,7 +14,7 @@ A demonstration using [Nuxt](https://nuxt.com) with server-side rendering, authe
 - User interface made with [Nuxt UI](https://ui.nuxt.com)
 - Embed [Drizzle Studio](https://orm.drizzle.team/drizzle-studio/overview/) in the [Nuxt DevTools](https://devtools.nuxt.com)
 - Typed server functions with [@nuxthub/functions](https://www.npmjs.com/package/@nuxthub/functions): a form that works without JavaScript, actions and queries
-- Optimistic UI with [Pinia Colada](https://pinia-colada.esm.dev)
+- Optimistic UI on `/optimistic-todos` with the same functions: each write shows its change at once with `withOverride()` and `.updates()`, and the server's response replaces it or rolls it back
 
 ## Live demo
 
