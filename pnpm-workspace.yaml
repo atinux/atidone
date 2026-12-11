@@ -13,3 +13,6 @@ allowBuilds:
   unrs-resolver: true
   vue-demi: true
   workerd: true
+
+minimumReleaseAgeExclude:
+  - '@nuxthub/functions@0.2.0'

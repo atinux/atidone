@@ -1,113 +1,74 @@
 <script setup lang="ts">
-import { todosQuery } from '~/queries/todos'
-
 definePageMeta({
   middleware: 'auth'
 })
-const newTodo = ref('')
-const newTodoInput = useTemplateRef('new-todo')
 
 const toast = useToast()
-const queryCache = useQueryCache()
 
-const { data: todos } = useQuery(todosQuery)
+const { data: todos } = await useServerQuery(listTodos)
+const { title } = createTodo.fields
+const titleInput = useTemplateRef('title-input')
 
-const { mutate: addTodo, isLoading: loading } = useMutation({
-  mutation: (title: string) => {
-    if (!title.trim()) throw new Error('Title is required')
+function onCreated(todo: Todo) {
+  toast.add({ title: `Todo "${todo.title}" created.` })
+  // clicking the button moves focus away from the input
+  titleInput.value?.inputRef?.focus()
+}
 
-    return $fetch<Todo>('/api/todos', {
-      method: 'POST',
-      body: {
-        title,
-        completed: 0
-      }
-    })
-  },
+// field issues show under the input; this is for a failed request, such as an expired session
+function onCreateError(err: unknown) {
+  console.error(err)
+  toast.add({ title: 'Unexpected Error', color: 'error' })
+}
 
-  async onSuccess(todo) {
-    await queryCache.invalidateQueries(todosQuery)
-    toast.add({ title: `Todo "${todo!.title}" created.` })
-  },
-
-  onSettled() {
-    newTodo.value = ''
-    // the first nextTick allows loading to become false and re enable the input
-    // the second nextTick allows the input to be rendered again so it can be focused
-    // a better solution would be to use a custom `v-focus` directive or a more elaborated focus management solution
-    nextTick()
-      .then(() => nextTick())
-      .then(() => {
-        newTodoInput.value?.inputRef?.focus()
-      })
-  },
-
-  onError(err) {
-    if (isNuxtZodError(err)) {
-      const title = err.data?.data.issues
-        .map(issue => issue.message)
-        .join('\n')
-      if (title) {
-        toast.add({ title, color: 'error' })
-      }
-    }
-    else {
-      console.error(err)
-      toast.add({ title: 'Unexpected Error', color: 'error' })
-    }
+async function toggle(todo: Todo, completed: boolean) {
+  const action = toggleTodo.for(todo.id)
+  if (!await action.execute({ id: todo.id, completed })) {
+    toast.add({ title: action.error!.message, color: 'error' })
   }
-})
+}
 
-const { mutate: toggleTodo } = useMutation({
-  mutation: (todo: Todo) =>
-    $fetch<Todo>(`/api/todos/${todo.id}`, {
-      method: 'PATCH',
-      body: {
-        completed: !todo.completed
-      }
-    }),
-
-  async onSuccess() {
-    await queryCache.invalidateQueries(todosQuery)
-  }
-})
-
-const { mutate: deleteTodo } = useMutation({
-  mutation: (todo: Todo) =>
-    $fetch<Todo>(`/api/todos/${todo.id}`, { method: 'DELETE' }),
-
-  async onSuccess(_result, todo) {
-    await queryCache.invalidateQueries(todosQuery)
+async function remove(todo: Todo) {
+  const action = deleteTodo.for(todo.id)
+  if (await action.execute({ id: todo.id })) {
     toast.add({ title: `Todo "${todo.title}" deleted.` })
   }
-})
+  else {
+    toast.add({ title: action.error!.message, color: 'error' })
+  }
+}
 </script>
 
 <template>
-  <form
-    class="flex flex-col gap-4"
-    @submit.prevent="addTodo(newTodo)"
-  >
-    <div class="flex items-center gap-2">
-      <UInput
-        ref="new-todo"
-        v-model="newTodo"
-        name="todo"
-        :disabled="loading"
+  <div class="flex flex-col gap-4">
+    <!-- works without JavaScript: the page posts to itself and renders the issues -->
+    <NuxtForm
+      :form="createTodo"
+      :preflight="newTodoSchema"
+      class="flex items-start gap-2"
+      @success="onCreated"
+      @error="onCreateError"
+    >
+      <UFormField
+        :error="title.issues()?.[0]?.message"
         class="flex-1"
-        placeholder="Make a Nuxt demo"
-        autocomplete="off"
-        autofocus
-        :ui="{ base: 'flex-1' }"
-      />
+      >
+        <UInput
+          ref="title-input"
+          v-bind="title.as('text')"
+          class="w-full"
+          placeholder="Make a Nuxt demo"
+          autocomplete="off"
+          autofocus
+        />
+      </UFormField>
 
       <UButton
         type="submit"
         icon="i-lucide-plus"
-        :loading="loading"
-        :disabled="newTodo.trim().length === 0"
+        :loading="createTodo.pending"
       />
-    </div>
+    </NuxtForm>
 
     <ul class="divide-y divide-gray-200 dark:divide-gray-800">
       <li
@@ -122,7 +83,8 @@ const { mutate: deleteTodo } = useMutation({
 
         <USwitch
           :model-value="Boolean(todo.completed)"
-          @update:model-value="toggleTodo(todo)"
+          :loading="toggleTodo.for(todo.id).pending"
+          @update:model-value="toggle(todo, $event)"
         />
 
         <UButton
@@ -130,9 +92,10 @@ const { mutate: deleteTodo } = useMutation({
           variant="soft"
           size="xs"
           icon="i-lucide-x"
-          @click="deleteTodo(todo)"
+          :loading="deleteTodo.for(todo.id).pending"
+          @click="remove(todo)"
         />
       </li>
     </ul>
-  </form>
+  </div>
 </template>
