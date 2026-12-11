@@ -8,19 +8,7 @@ const toast = useToast()
 const { user } = useUserSession()
 
 // the same entry as /todos, so writes on either page show on both
-const { data: todos, refresh } = await useServerQuery(listTodos)
-
-function onError(err: unknown) {
-  if (err instanceof FormInvalidError) {
-    toast.add({ title: err.message, color: 'error' })
-  }
-  else {
-    console.error(err)
-    toast.add({ title: 'Unexpected Error', color: 'error' })
-    // a failed write sends no data back, and the list may have changed, such as a todo deleted in another tab
-    refresh()
-  }
-}
+const { data: todos } = await useServerQuery(listTodos)
 
 // Each write shows its change at once. The response sends `listTodos` back, and its data replaces
 // the change in the same render; a failure removes only this write's change.
@@ -34,19 +22,23 @@ function addTodo(title: string) {
   const id = --nextTemporaryId
   createTodo({ title }).updates(
     listTodos.withOverride(list => [...list, { id, title, completed: 0, createdAt: new Date(), userId: user.value!.id }])
-  ).catch(onError)
+  ).catch((err) => {
+    if (!(err instanceof FormInvalidError)) console.error(err)
+    toast.add({ title: err instanceof FormInvalidError ? err.message : 'Unexpected Error', color: 'error' })
+  })
 }
 
+// a failure shows under the todo, from `.for(todo.id).error`
 function toggle(todo: Todo) {
-  toggleTodo({ id: todo.id, completed: !todo.completed }).updates(
+  toggleTodo.for(todo.id).execute({ id: todo.id, completed: !todo.completed }).updates(
     listTodos.withOverride(list => list.map(t => t.id === todo.id ? { ...t, completed: t.completed ? 0 : 1 } : t))
-  ).catch(onError)
+  )
 }
 
 function remove(todo: Todo) {
-  deleteTodo({ id: todo.id }).updates(
+  deleteTodo.for(todo.id).execute({ id: todo.id }).updates(
     listTodos.withOverride(list => list.filter(t => t.id !== todo.id))
-  ).catch(onError)
+  )
 }
 </script>
 
@@ -79,13 +71,21 @@ function remove(todo: Todo) {
         :key="todo.id"
         class="flex items-center gap-4 py-2"
       >
-        <span
-          class="flex-1 font-medium"
-          :class="{
-            'text-gray-500': todo.completed || todo.id < 0,
-            'line-through': todo.completed
-          }"
-        >{{ todo.title }}</span>
+        <div class="flex-1">
+          <span
+            class="font-medium"
+            :class="{
+              'text-gray-500': todo.completed || todo.id < 0,
+              'line-through': todo.completed
+            }"
+          >{{ todo.title }}</span>
+          <p
+            v-if="toggleTodo.for(todo.id).error || deleteTodo.for(todo.id).error"
+            class="text-sm text-error"
+          >
+            {{ toggleTodo.for(todo.id).error?.message ?? deleteTodo.for(todo.id).error?.message }}
+          </p>
+        </div>
 
         <USwitch
           :model-value="Boolean(todo.completed)"
