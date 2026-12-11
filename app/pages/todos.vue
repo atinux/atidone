@@ -5,7 +5,6 @@ definePageMeta({
 
 const toast = useToast()
 
-trackTodoListLoad()
 const { data: todos } = await useServerQuery(listTodos)
 const { title } = createTodo.fields
 const titleInput = useTemplateRef('title-input')
@@ -24,14 +23,14 @@ function onCreateError(err: unknown) {
 
 async function toggle(todo: Todo, completed: boolean) {
   const action = toggleTodo.for(todo.id)
-  if (!await trackTodoWrite(() => action.execute({ id: todo.id, completed }))) {
+  if (!await action.execute({ id: todo.id, completed })) {
     toast.add({ title: action.error!.message, color: 'error' })
   }
 }
 
 async function remove(todo: Todo) {
   const action = deleteTodo.for(todo.id)
-  if (await trackTodoWrite(() => action.execute({ id: todo.id }))) {
+  if (await action.execute({ id: todo.id })) {
     toast.add({ title: `Todo "${todo.title}" deleted.` })
   }
   else {

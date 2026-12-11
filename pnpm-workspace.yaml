@@ -15,7 +15,4 @@ allowBuilds:
   workerd: true
 
 minimumReleaseAgeExclude:
-  - '@nuxthub/functions@0.1.0'
-
-patchedDependencies:
-  '@nuxthub/functions@0.1.0': patches/@nuxthub__functions@0.1.0.patch
+  - '@nuxthub/functions@0.1.1'
