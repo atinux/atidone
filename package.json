@@ -17,7 +17,7 @@
     "@libsql/client": "^0.18.0",
     "@nuxt/ui": "^4.12.0",
     "@nuxthub/core": "^0.10.12",
-    "@nuxthub/functions": "https://pkg.pr.new/@nuxthub/functions@1d728db",
+    "@nuxthub/functions": "^0.2.0",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "0.45.4",
     "nuxt": "^4.7.1",
