@@ -21,7 +21,7 @@ useSeoMeta({
   viewport: 'width=device-width, initial-scale=1, maximum-scale=1',
   title: 'Atidone',
   description:
-    'A Nuxt demo hosted with edge-side rendering, GitHub authentication and a Turso SQLite database.',
+    'A Nuxt demo hosted on Vercel with server-side rendering, GitHub authentication and a Turso SQLite database.',
   ogImage: '/social-image.png',
   twitterImage: '/social-image.png',
   twitterCard: 'summary_large_image'

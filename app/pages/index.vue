@@ -6,10 +6,10 @@ const { loggedIn } = useUserSession()
   <div class="flex flex-col gap-6">
     <div class="space-y-3">
       <p class="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-        Edge-rendered demo
+        Server-rendered demo
       </p>
       <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-highlighted text-balance">
-        Todos at the edge, zero config.
+        Full-stack todos, zero config.
       </h1>
       <p class="text-sm sm:text-base text-toned leading-relaxed max-w-[56ch]">
         A <a
