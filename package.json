@@ -15,7 +15,7 @@
     "@iconify-json/lucide": "^1.2.151",
     "@iconify-json/simple-icons": "^1.2.101",
     "@libsql/client": "^0.18.0",
-    "@nuxt/ui": "^4.12.0",
+    "@nuxt/ui": "^4.13.3",
     "@nuxthub/core": "^0.10.12",
     "@nuxthub/functions": "^0.3.0",
     "drizzle-kit": "^0.31.11",
