@@ -2,7 +2,6 @@
 import type { DropdownMenuItem } from '#ui/types'
 
 const { loggedIn, user, clear } = useUserSession()
-const colorMode = useColorMode()
 
 // `user` is nullable and the `v-if` does not narrow it inside the dropdown slot
 const login = computed(() => user.value?.login ?? '')
@@ -11,12 +10,6 @@ watch(loggedIn, () => {
   if (!loggedIn.value) {
     navigateTo('/')
   }
-})
-
-const isDarkMode = computed({
-  get: () => colorMode.preference === 'dark',
-  set: () =>
-    (colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark')
 })
 
 useHead({
@@ -28,7 +21,7 @@ useSeoMeta({
   viewport: 'width=device-width, initial-scale=1, maximum-scale=1',
   title: 'Atidone',
   description:
-    'A Nuxt demo hosted with edge-side rendering, authentication and queyring a Cloudflare D1 database',
+    'A Nuxt demo hosted with edge-side rendering, GitHub authentication and a Turso SQLite database.',
   ogImage: '/social-image.png',
   twitterImage: '/social-image.png',
   twitterCard: 'summary_large_image'
@@ -47,101 +40,130 @@ const items = [
 
 <template>
   <UApp>
-    <UContainer class="min-h-screen flex flex-col my-4">
-      <div class="mb-2 text-right">
-        <UButton
-          square
-          variant="ghost"
-          color="neutral"
-          :icon="
-            $colorMode.preference === 'dark' || $colorMode.preference === 'system'
-              ? 'i-lucide-moon'
-              : 'i-lucide-sun'
-          "
-          @click="isDarkMode = !isDarkMode"
-        />
-      </div>
-
-      <UCard variant="subtle">
+    <UContainer class="min-h-dvh flex flex-col justify-center py-8 sm:py-14">
+      <UCard variant="outline">
         <template #header>
-          <h3 class="text-lg font-semibold leading-6">
-            <NuxtLink to="/">
+          <div class="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+            <NuxtLink
+              to="/"
+              class="inline-flex items-center gap-2.5 text-base font-bold uppercase tracking-[0.14em] text-highlighted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            >
+              <span
+                class="size-3 bg-primary ring-1 ring-inverted dark:ring-primary shrink-0"
+                aria-hidden="true"
+              />
               Atidone
             </NuxtLink>
-          </h3>
-          <UButton
-            v-if="!loggedIn"
-            to="/api/auth/github"
-            icon="i-simple-icons-github"
-            label="Login with GitHub"
-            color="neutral"
-            size="xs"
-            external
-          />
-          <div
-            v-else
-            class="flex flex-wrap -mx-2 sm:mx-0"
-          >
-            <UButton
-              to="/todos"
-              icon="i-lucide-list"
-              label="Todos"
-              :color="$route.path === '/todos' ? 'primary' : 'neutral'"
-              variant="ghost"
-            />
-            <UButton
-              to="/optimistic-todos"
-              icon="i-lucide-sparkles"
-              label="Optimistic Todos"
-              :color="$route.path === '/optimistic-todos' ? 'primary' : 'neutral'"
-              variant="ghost"
-            />
-            <UDropdownMenu
-              v-if="user"
-              :items="items"
-            >
-              <UButton
-                color="neutral"
-                variant="ghost"
-                trailing-icon="i-lucide-chevron-down"
+
+            <div class="flex items-center gap-2">
+              <UDropdownMenu
+                v-if="loggedIn && user"
+                :items="items"
               >
-                <UAvatar
-                  :src="`https://github.com/${login}.png`"
-                  :alt="login"
-                  size="3xs"
-                />
-                {{ login }}
-              </UButton>
-            </UDropdownMenu>
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="xs"
+                  trailing-icon="i-lucide-chevron-down"
+                >
+                  <UAvatar
+                    :src="`https://github.com/${login}.png`"
+                    :alt="login"
+                    size="3xs"
+                  />
+                  {{ login }}
+                </UButton>
+              </UDropdownMenu>
+
+              <UColorModeButton
+                variant="outline"
+                color="neutral"
+                size="xs"
+                square
+              />
+            </div>
           </div>
+
+          <nav
+            v-if="loggedIn"
+            aria-label="Todo views"
+            class="grid grid-cols-2 border-t border-inverted dark:border-default divide-x divide-inverted dark:divide-default"
+          >
+            <NuxtLink
+              to="/todos"
+              class="flex items-center justify-between px-5 py-2.5 sm:px-6 font-mono text-xs uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              :class="
+                $route.path === '/todos'
+                  ? 'bg-inverted text-inverted font-semibold'
+                  : 'bg-muted/60 text-toned hover:text-highlighted hover:bg-muted'
+              "
+            >
+              <span class="inline-flex items-center gap-2">
+                <span class="opacity-60">01</span>
+                Todos
+              </span>
+              <span
+                v-if="$route.path === '/todos'"
+                class="size-1.5 bg-primary shrink-0"
+                aria-hidden="true"
+              />
+            </NuxtLink>
+
+            <NuxtLink
+              to="/optimistic-todos"
+              class="flex items-center justify-between px-5 py-2.5 sm:px-6 font-mono text-xs uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              :class="
+                $route.path === '/optimistic-todos'
+                  ? 'bg-inverted text-inverted font-semibold'
+                  : 'bg-muted/60 text-toned hover:text-highlighted hover:bg-muted'
+              "
+            >
+              <span class="inline-flex items-center gap-2">
+                <span class="opacity-60">02</span>
+                Optimistic
+              </span>
+              <span
+                v-if="$route.path === '/optimistic-todos'"
+                class="size-1.5 bg-primary shrink-0"
+                aria-hidden="true"
+              />
+            </NuxtLink>
+          </nav>
         </template>
+
         <NuxtPage />
       </UCard>
 
-      <footer class="flex items-center justify-center gap-2 mt-4">
-        <UButton
-          href="https://github.com/atinux/atidone"
-          target="_blank"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          icon="i-simple-icons-github"
-        />
-        <UButton
-          href="https://x.com/atinux"
-          target="_blank"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          icon="i-simple-icons-x"
-        />
+      <footer class="flex items-center justify-between gap-4 mt-5 px-1">
+        <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+          Nuxt 5 · Nitro v3 · Turso
+        </p>
+
+        <div class="flex items-center gap-1">
+          <UButton
+            href="https://github.com/atinux/atidone"
+            target="_blank"
+            rel="noopener"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            square
+            icon="i-simple-icons-github"
+            aria-label="Atidone on GitHub"
+          />
+          <UButton
+            href="https://x.com/atinux"
+            target="_blank"
+            rel="noopener"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            square
+            icon="i-simple-icons-x"
+            aria-label="Atinux on X"
+          />
+        </div>
       </footer>
     </UContainer>
   </UApp>
 </template>
-
-<style lang="postcss">
-body {
-  @apply font-sans text-neutral-950 bg-neutral-50 dark:bg-neutral-950 dark:text-neutral-50;
-}
-</style>

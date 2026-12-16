@@ -23,3 +23,4 @@ minimumReleaseAgeExclude:
   - '@nuxt/nitro-compat@5.0.0-alpha.0'
   - '@nuxt/vite-builder@5.0.0-alpha.0'
   - '@nuxt/vite-server@5.0.0-alpha.0'
+  - '@nuxt/ui@4.13.3'

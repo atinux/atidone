@@ -2,5 +2,49 @@
 @import "@nuxt/ui";
 
 @theme static {
-  --font-sans: 'Public Sans', sans-serif;
+  --font-sans: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+:root {
+  --ui-radius: 0px;
+  --ui-container: 42rem;
+
+  --ui-bg: #f4f2ec;
+  --ui-bg-muted: #ebe7dd;
+  --ui-bg-elevated: #ffffff;
+  --ui-bg-accented: #dfd9cc;
+  --ui-bg-inverted: #141311;
+
+  --ui-text-dimmed: #78736a;
+  --ui-text-muted: #57534a;
+  --ui-text-toned: #3c3932;
+  --ui-text: #1c1a17;
+  --ui-text-highlighted: #11100e;
+  --ui-text-inverted: #f4f2ec;
+
+  --ui-border: #d5cfc2;
+  --ui-border-muted: #e3ded3;
+  --ui-border-accented: #141311;
+  --ui-border-inverted: #141311;
+}
+
+.dark {
+  --ui-bg: #0c0c0b;
+  --ui-bg-muted: #141312;
+  --ui-bg-elevated: #161513;
+  --ui-bg-accented: #24221f;
+  --ui-bg-inverted: #f4f2ec;
+
+  --ui-text-dimmed: #7a756c;
+  --ui-text-muted: #9e988e;
+  --ui-text-toned: #c7c2b8;
+  --ui-text: #e7e3da;
+  --ui-text-highlighted: #f7f4ee;
+  --ui-text-inverted: #11100e;
+
+  --ui-border: #2c2a26;
+  --ui-border-muted: #211f1c;
+  --ui-border-accented: #524e47;
+  --ui-border-inverted: #e7e3da;
 }
