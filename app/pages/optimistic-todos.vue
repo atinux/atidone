@@ -10,6 +10,8 @@ const { user } = useUserSession()
 const { data: todos } = await useServerQuery(listTodos)
 const { title } = createTodo.fields
 
+useTodoFx(todos)
+
 const completedCount = computed(() => todos.value?.filter(todo => todo.completed).length ?? 0)
 
 // Each write shows its change at once. The response sends `listTodos` back, and its data replaces
@@ -87,6 +89,7 @@ function remove(todo: Todo) {
       <li
         v-for="(todo, index) of todos"
         :key="todo.id"
+        :data-todo-id="todo.id"
         class="flex items-center gap-3 py-3"
       >
         <span class="font-mono text-xs tabular-nums text-dimmed w-6 shrink-0 select-none">

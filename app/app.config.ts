@@ -81,8 +81,8 @@ export default defineAppConfig({
     },
     dropdownMenu: {
       slots: {
-        content: 'rounded-none ring-1 ring-inverted dark:ring-accented shadow-[4px_4px_0_0_var(--ui-border-inverted)] dark:shadow-[4px_4px_0_0_var(--ui-border-accented)]',
-        item: 'before:rounded-none font-mono text-xs uppercase tracking-[0.06em]'
+        content: 'min-w-28 rounded-none ring-1 ring-inverted dark:ring-accented shadow-[4px_4px_0_0_var(--ui-border-inverted)] dark:shadow-[4px_4px_0_0_var(--ui-border-accented)]',
+        item: 'items-center cursor-pointer before:rounded-none font-mono uppercase tracking-[0.06em]'
       }
     },
     toast: {

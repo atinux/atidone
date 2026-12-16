@@ -2,6 +2,7 @@
 import type { DropdownMenuItem } from '#ui/types'
 
 const { loggedIn, user, clear } = useUserSession()
+const { fxEnabled, soundEnabled, toggleFx, toggleSound } = useBrutalistFx()
 
 // `user` is nullable and the `v-if` does not narrow it inside the dropdown slot
 const login = computed(() => user.value?.login ?? '')
@@ -41,7 +42,10 @@ const items = [
 <template>
   <UApp>
     <UContainer class="min-h-dvh flex flex-col justify-center py-8 sm:py-14">
-      <UCard variant="outline">
+      <UCard
+        variant="outline"
+        data-atidone-card
+      >
         <template #header>
           <div class="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
             <NuxtLink
@@ -59,6 +63,8 @@ const items = [
               <UDropdownMenu
                 v-if="loggedIn && user"
                 :items="items"
+                size="xs"
+                :content="{ align: 'end' }"
               >
                 <UButton
                   color="neutral"
@@ -140,6 +146,30 @@ const items = [
         </p>
 
         <div class="flex items-center gap-1">
+          <ClientOnly>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              :icon="fxEnabled ? 'i-lucide-zap' : 'i-lucide-zap-off'"
+              :label="fxEnabled ? 'FX' : 'FX off'"
+              :aria-pressed="fxEnabled"
+              :aria-label="fxEnabled ? 'Disable visual effects' : 'Enable visual effects'"
+              :class="fxEnabled ? 'text-toned' : 'text-dimmed'"
+              @click="toggleFx"
+            />
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              square
+              :icon="soundEnabled ? 'i-lucide-volume-2' : 'i-lucide-volume-x'"
+              :aria-pressed="soundEnabled"
+              :aria-label="soundEnabled ? 'Mute sound effects' : 'Unmute sound effects'"
+              :class="soundEnabled ? 'text-toned' : 'text-dimmed'"
+              @click="toggleSound"
+            />
+          </ClientOnly>
           <UButton
             href="https://github.com/atinux/atidone"
             target="_blank"
