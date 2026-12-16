@@ -20,7 +20,7 @@ A demonstration using [Nuxt](https://nuxt.com) with server-side rendering, authe
 
 https://todos.nuxt.dev
 
-https://github.com/user-attachments/assets/33410c5d-ba16-4d19-b998-b86280134c35
+https://github.com/user-attachments/assets/539e91ec-e5b6-4390-98b7-d745f1988796
 
 To see an example using Passkeys (WebAuthn) for authentication, checkout [todo-passkeys](https://github.com/atinux/todo-passkeys).
 
