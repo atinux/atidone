@@ -59,7 +59,7 @@ const items = [
               Atidone
             </NuxtLink>
 
-            <div class="flex items-center gap-2">
+            <UFieldGroup size="sm">
               <UDropdownMenu
                 v-if="loggedIn && user"
                 :items="items"
@@ -69,25 +69,24 @@ const items = [
                 <UButton
                   color="neutral"
                   variant="outline"
-                  size="xs"
+                  :label="login"
+                  :avatar="{ src: `https://github.com/${login}.png`, alt: login }"
                   trailing-icon="i-lucide-chevron-down"
-                >
-                  <UAvatar
-                    :src="`https://github.com/${login}.png`"
-                    :alt="login"
-                    size="3xs"
-                  />
-                  {{ login }}
-                </UButton>
+                  :ui="{
+                    base: 'ps-1.5 pe-2 hover:z-[1]',
+                    leadingAvatar: 'ring-0',
+                    trailingIcon: 'size-3.5 text-muted'
+                  }"
+                />
               </UDropdownMenu>
 
               <UColorModeButton
                 variant="outline"
                 color="neutral"
-                size="xs"
                 square
+                :ui="{ base: 'size-7 justify-center hover:z-[1]', leadingIcon: 'size-3.5' }"
               />
-            </div>
+            </UFieldGroup>
           </div>
 
           <nav
