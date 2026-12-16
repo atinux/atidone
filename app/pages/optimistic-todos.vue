@@ -2,30 +2,24 @@
 definePageMeta({
   middleware: 'auth'
 })
-const newTodo = ref('')
 
 const toast = useToast()
 const { user } = useUserSession()
 
 // the same entry as /todos, so writes on either page show on both
 const { data: todos } = await useServerQuery(listTodos)
+const { title } = createTodo.fields
 
 // Each write shows its change at once. The response sends `listTodos` back, and its data replaces
 // the change in the same render; a failure removes only this write's change.
 
 // a negative id marks a todo the server hasn't saved yet
 let nextTemporaryId = 0
-function addTodo(title: string) {
-  if (!title.trim()) return
-  // let the user enter new todos right away!
-  newTodo.value = ''
+function addTodo({ title: text }: { title: string }) {
   const id = --nextTemporaryId
-  createTodo({ title }).updates(
-    listTodos.withOverride(list => [...list, { id, title, completed: 0, createdAt: new Date(), userId: user.value!.id }])
-  ).catch((err) => {
-    if (!(err instanceof FormInvalidError)) console.error(err)
-    toast.add({ title: err instanceof FormInvalidError ? err.message : 'Unexpected Error', color: 'error' })
-  })
+  return [
+    listTodos.withOverride(list => [...list, { id, title: text.trim(), completed: 0, createdAt: new Date(), userId: user.value!.id }])
+  ]
 }
 
 // a failure shows under the todo, from `.for(todo.id).error`
@@ -43,27 +37,34 @@ function remove(todo: Todo) {
 </script>
 
 <template>
-  <form
-    class="flex flex-col gap-4"
-    @submit.prevent="addTodo(newTodo)"
-  >
-    <div class="flex items-center gap-2">
-      <UInput
-        v-model="newTodo"
-        name="todo"
+  <div class="flex flex-col gap-4">
+    <NuxtForm
+      :form="createTodo"
+      :preflight="newTodoSchema"
+      :updates="addTodo"
+      class="flex items-start gap-2"
+      @error="toast.add({ title: 'Unexpected Error', color: 'error' })"
+    >
+      <UFormField
+        :error="title.issues()?.[0]?.message"
         class="flex-1"
-        placeholder="Make a Nuxt demo"
-        autocomplete="off"
-        autofocus
-        :ui="{ base: 'flex-1' }"
-      />
+      >
+        <UInput
+          v-bind="title.as('text')"
+          class="w-full"
+          placeholder="Make a Nuxt demo"
+          autocomplete="off"
+          autofocus
+        />
+      </UFormField>
 
+      <!-- @mousedown.prevent keeps the focus in the input, ready for the next todo -->
       <UButton
         type="submit"
         icon="i-lucide-plus"
-        :disabled="newTodo.trim().length === 0"
+        @mousedown.prevent
       />
-    </div>
+    </NuxtForm>
 
     <ul class="divide-y divide-gray-200 dark:divide-gray-800">
       <li
@@ -103,5 +104,5 @@ function remove(todo: Todo) {
         />
       </li>
     </ul>
-  </form>
+  </div>
 </template>
