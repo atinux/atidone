@@ -126,6 +126,10 @@ const CUBE_FACES: readonly [number, number, number, number][] = [
 
 let canvas: HTMLCanvasElement | null = null
 let ctx: CanvasRenderingContext2D | null = null
+let canvasLeft = 0
+let canvasTop = 0
+let canvasWidth = 0
+let canvasHeight = 0
 let rafId = 0
 let lastTime = 0
 const effects: ActiveEffect[] = []
@@ -158,10 +162,12 @@ function ensureCanvas(): CanvasRenderingContext2D | null {
   if (!canvas) {
     canvas = document.createElement('canvas')
     canvas.setAttribute('aria-hidden', 'true')
-    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60;'
+    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;'
     document.body.appendChild(canvas)
     ctx = canvas.getContext('2d')
     window.addEventListener('resize', resizeCanvas, { passive: true })
+    window.visualViewport?.addEventListener('resize', resizeCanvas, { passive: true })
+    window.visualViewport?.addEventListener('scroll', resizeCanvas, { passive: true })
   }
   resizeCanvas()
   return ctx
@@ -169,18 +175,23 @@ function ensureCanvas(): CanvasRenderingContext2D | null {
 
 function resizeCanvas() {
   if (!canvas || !ctx) return
+  const rect = canvas.getBoundingClientRect()
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const w = Math.floor(window.innerWidth * dpr)
-  const h = Math.floor(window.innerHeight * dpr)
+  canvasLeft = rect.left
+  canvasTop = rect.top
+  canvasWidth = Math.max(1, rect.width)
+  canvasHeight = Math.max(1, rect.height)
+  const w = Math.round(canvasWidth * dpr)
+  const h = Math.round(canvasHeight * dpr)
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w
     canvas.height = h
   }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.setTransform(dpr, 0, 0, dpr, -canvasLeft * dpr, -canvasTop * dpr)
 }
 
 function startLoop() {
-  if (rafId || !ensureCanvas()) return
+  if (!ensureCanvas() || rafId) return
   lastTime = performance.now()
   rafId = requestAnimationFrame(tick)
 }
@@ -468,7 +479,7 @@ function tick(now: number) {
   const dtSec = dt / 1000
 
   if (ctx && canvas) {
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+    ctx.clearRect(canvasLeft, canvasTop, canvasWidth, canvasHeight)
 
     for (let i = effects.length - 1; i >= 0; i--) {
       const fx = effects[i]!
