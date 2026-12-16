@@ -10,7 +10,6 @@ export default defineNuxtConfig({
     enabled: true
   },
   css: ['~/assets/main.css'],
-  future: { compatibilityVersion: 4 },
   compatibilityDate: '2025-08-07',
   hub: {
     db: 'sqlite'

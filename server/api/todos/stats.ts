@@ -1,7 +1,8 @@
+import { defineHandler } from 'nuxt/server'
 import { db, schema } from 'hub:db'
 import { sql } from 'drizzle-orm'
 
-export default eventHandler(async () => {
+export default defineHandler(async () => {
   // Count the total number of todos
   const result = await db.select({
     todos: sql<number>`count(*)`,
