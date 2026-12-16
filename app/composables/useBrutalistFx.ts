@@ -605,6 +605,59 @@ function playAddSound() {
   noise.stop(now + 0.026)
 }
 
+function playOptimisticAddSound() {
+  const ac = getAudioContext()
+  if (!ac) return
+  const now = ac.currentTime
+
+  // Smooth, buoyant upward glide for instant optimistic insert (no harsh noise transient)
+  const osc = ac.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(280, now)
+  osc.frequency.exponentialRampToValueAtTime(440, now + 0.095)
+  const gain = ac.createGain()
+  gain.gain.setValueAtTime(0.001, now)
+  gain.gain.linearRampToValueAtTime(0.11, now + 0.016)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13)
+  osc.connect(gain).connect(ac.destination)
+  osc.start(now)
+  osc.stop(now + 0.14)
+
+  const overtone = ac.createOscillator()
+  overtone.type = 'triangle'
+  overtone.frequency.setValueAtTime(560, now)
+  overtone.frequency.exponentialRampToValueAtTime(660, now + 0.085)
+  const lp = ac.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.setValueAtTime(1400, now)
+  const oGain = ac.createGain()
+  oGain.gain.setValueAtTime(0.001, now)
+  oGain.gain.linearRampToValueAtTime(0.035, now + 0.018)
+  oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11)
+  overtone.connect(lp).connect(oGain).connect(ac.destination)
+  overtone.start(now)
+  overtone.stop(now + 0.12)
+}
+
+function playConfirmSound() {
+  const ac = getAudioContext()
+  if (!ac) return
+  const now = ac.currentTime
+
+  // Whisper-quiet lock-in ping when an optimistic todo confirms on the server
+  const osc = ac.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(880, now)
+  osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.035)
+  const gain = ac.createGain()
+  gain.gain.setValueAtTime(0.001, now)
+  gain.gain.linearRampToValueAtTime(0.048, now + 0.004)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055)
+  osc.connect(gain).connect(ac.destination)
+  osc.start(now)
+  osc.stop(now + 0.06)
+}
+
 function playCompleteSound() {
   const ac = getAudioContext()
   if (!ac) return
@@ -816,9 +869,14 @@ export function useBrutalistFx() {
     }
   }
 
-  function triggerAdd(buttonRect: DOMRect | null, rowRect: DOMRect | null) {
+  function triggerAdd(buttonRect: DOMRect | null, rowRect: DOMRect | null, options?: { optimistic?: boolean }) {
     if (soundEnabled.value) {
-      playAddSound()
+      if (options?.optimistic) {
+        playOptimisticAddSound()
+      }
+      else {
+        playAddSound()
+      }
     }
     if (!import.meta.client || !fxEnabled.value || prefersReducedMotion()) return
 
@@ -922,6 +980,12 @@ export function useBrutalistFx() {
     }
 
     startLoop()
+  }
+
+  function triggerConfirm() {
+    if (soundEnabled.value) {
+      playConfirmSound()
+    }
   }
 
   function triggerUncheck() {
@@ -1045,6 +1109,7 @@ export function useBrutalistFx() {
     toggleFx,
     toggleSound,
     triggerAdd,
+    triggerConfirm,
     triggerComplete,
     triggerUncheck,
     triggerDelete,
@@ -1054,7 +1119,7 @@ export function useBrutalistFx() {
 }
 
 export function useTodoFx(todos: Ref<Todo[] | undefined>) {
-  const { triggerAdd, triggerComplete, triggerUncheck, triggerDelete, triggerAllClear, triggerError } = useBrutalistFx()
+  const { triggerAdd, triggerConfirm, triggerComplete, triggerUncheck, triggerDelete, triggerAllClear, triggerError } = useBrutalistFx()
 
   if (!import.meta.client) return
 
@@ -1145,21 +1210,28 @@ export function useTodoFx(todos: Ref<Todo[] | undefined>) {
 
     // 4. Added rows: ignore positive IDs confirming optimistic id < 0 or rollbacks from failed deleteTodo
     const added = next.filter(item => !prevById.has(item.id))
+    let confirmedOptimistic = false
     const realAdded = added.filter((item) => {
       if (deleteTodo.for(item.id).status === 'error') return false
       if (item.id > 0 && replacedTempCount > 0) {
         replacedTempCount--
+        confirmedOptimistic = true
         return false
       }
       return true
     })
 
+    if (confirmedOptimistic) {
+      triggerConfirm()
+    }
+
     if (realAdded.length > 0) {
       const buttonRect = document.querySelector<HTMLElement>('form button[type="submit"]')?.getBoundingClientRect() ?? null
       const newest = realAdded[realAdded.length - 1]!
+      const optimistic = newest.id < 0
       void nextTick(() => {
         const rowRect = document.querySelector<HTMLElement>(`[data-todo-id="${newest.id}"]`)?.getBoundingClientRect() ?? null
-        triggerAdd(buttonRect, rowRect)
+        triggerAdd(buttonRect, rowRect, { optimistic })
       })
     }
   }, { flush: 'pre' })
