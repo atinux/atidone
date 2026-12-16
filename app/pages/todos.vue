@@ -7,6 +7,8 @@ const toast = useToast()
 const { data: todos } = await useServerQuery(listTodos)
 const { title } = createTodo.fields
 
+useTodoFx(todos)
+
 const completedCount = computed(() => todos.value?.filter(todo => todo.completed).length ?? 0)
 </script>
 
@@ -25,7 +27,6 @@ const completedCount = computed(() => todos.value?.filter(todo => todo.completed
       :form="createTodo"
       :preflight="newTodoSchema"
       class="flex items-start gap-2"
-      @success="toast.add({ title: `Todo &quot;${$event.title}&quot; created.` })"
       @error="toast.add({ title: 'Unexpected Error', color: 'error' })"
     >
       <UFormField
@@ -62,6 +63,7 @@ const completedCount = computed(() => todos.value?.filter(todo => todo.completed
       <li
         v-for="(todo, index) of todos"
         :key="todo.id"
+        :data-todo-id="todo.id"
         class="flex items-center gap-3 py-3"
       >
         <span class="font-mono text-xs tabular-nums text-dimmed w-6 shrink-0 select-none">
