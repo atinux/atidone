@@ -18,14 +18,33 @@ useHead({
   link: [{ rel: 'icon', href: '/icon.png' }]
 })
 
+const requestURL = useRequestURL()
+const title = 'Atidone'
+const description = 'A Nuxt demo hosted on Vercel with server-side rendering, GitHub authentication and a Turso SQLite database.'
+const ogImage = `${requestURL.origin}/social-image.png`
+const ogVideo = `${requestURL.origin}/social-video.mp4`
+
 useSeoMeta({
   viewport: 'width=device-width, initial-scale=1, maximum-scale=1',
-  title: 'Atidone',
-  description:
-    'A Nuxt demo hosted on Vercel with server-side rendering, GitHub authentication and a Turso SQLite database.',
-  ogImage: '/social-image.png',
-  twitterImage: '/social-image.png',
-  twitterCard: 'summary_large_image'
+  title,
+  description,
+  ogType: 'website',
+  ogTitle: title,
+  ogDescription: description,
+  ogImage,
+  ogImageType: 'image/png',
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: 'Atidone brutalist todo app powered by Nuxt 5, Nitro v3, and Turso',
+  ogVideo,
+  ogVideoSecureUrl: requestURL.protocol === 'https:' ? ogVideo : undefined,
+  ogVideoType: 'video/mp4',
+  ogVideoWidth: 1200,
+  ogVideoHeight: 630,
+  twitterCard: 'summary_large_image',
+  twitterTitle: title,
+  twitterDescription: description,
+  twitterImage: ogImage
 })
 
 const items = [
