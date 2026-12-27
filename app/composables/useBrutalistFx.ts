@@ -1120,45 +1120,30 @@ export function useBrutalistFx() {
 
 export function useTodoFx(todos: Ref<Todo[] | undefined>) {
   const { triggerAdd, triggerConfirm, triggerComplete, triggerUncheck, triggerDelete, triggerAllClear, triggerError } = useBrutalistFx()
+  const failedIds = new Set<number>()
 
-  if (!import.meta.client) return
+  function onCreateError() {
+    if (!import.meta.client) return
+    void nextTick(() => {
+      const inputEl = document.querySelector<HTMLElement>('form input[name="title"]')
+        ?? document.querySelector<HTMLElement>('form')
+      triggerError(inputEl?.getBoundingClientRect() ?? null)
+    })
+  }
 
-  // Form validation or server/network errors on createTodo
-  watch(() => createTodo.status, (status, prev) => {
-    if (status === 'error' && prev === 'pending') {
-      void nextTick(() => {
-        const inputEl = document.querySelector<HTMLElement>('form input[name="title"]')
-          ?? document.querySelector<HTMLElement>('form')
-        triggerError(inputEl?.getBoundingClientRect() ?? null)
-      })
-    }
-  }, { flush: 'sync' })
+  function onRowError(id: number) {
+    if (!import.meta.client) return
+    failedIds.add(id)
+    void nextTick(() => {
+      failedIds.delete(id)
+      const rowEl = document.querySelector<HTMLElement>(`[data-todo-id="${id}"]`)
+      triggerError(rowEl?.getBoundingClientRect() ?? null)
+    })
+  }
 
-  // Per-row toggle/delete failures
-  const rowErrors = computed(() =>
-    (todos.value ?? []).map(t => ({
-      id: t.id,
-      toggle: toggleTodo.for(t.id).error,
-      del: deleteTodo.for(t.id).error
-    }))
-  )
-
-  watch(rowErrors, (next, prev) => {
-    if (!prev) return
-    const prevById = new Map(prev.map(r => [r.id, r]))
-    for (const row of next) {
-      const before = prevById.get(row.id)
-      const newToggleErr = row.toggle && row.toggle !== before?.toggle
-      const newDeleteErr = row.del && row.del !== before?.del
-      if (newToggleErr || newDeleteErr) {
-        const rowId = row.id
-        void nextTick(() => {
-          const rowEl = document.querySelector<HTMLElement>(`[data-todo-id="${rowId}"]`)
-          triggerError(rowEl?.getBoundingClientRect() ?? null)
-        })
-      }
-    }
-  })
+  if (!import.meta.client) {
+    return { onCreateError, onRowError }
+  }
 
   watch(todos, (next, prev) => {
     if (!next || !prev) return
@@ -1187,7 +1172,7 @@ export function useTodoFx(todos: Ref<Todo[] | undefined>) {
     for (const item of next) {
       const before = prevById.get(item.id)
       if (!before || Boolean(before.completed) === Boolean(item.completed)) continue
-      if (toggleTodo.for(item.id).status === 'error') continue
+      if (failedIds.has(item.id)) continue
 
       if (item.completed) {
         completedAny = true
@@ -1212,7 +1197,7 @@ export function useTodoFx(todos: Ref<Todo[] | undefined>) {
     const added = next.filter(item => !prevById.has(item.id))
     let confirmedOptimistic = false
     const realAdded = added.filter((item) => {
-      if (deleteTodo.for(item.id).status === 'error') return false
+      if (failedIds.has(item.id)) return false
       if (item.id > 0 && replacedTempCount > 0) {
         replacedTempCount--
         confirmedOptimistic = true
@@ -1235,4 +1220,6 @@ export function useTodoFx(todos: Ref<Todo[] | undefined>) {
       })
     }
   }, { flush: 'pre' })
+
+  return { onCreateError, onRowError }
 }
