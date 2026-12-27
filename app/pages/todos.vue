@@ -27,9 +27,10 @@ async function addTodo() {
 
   titleError.value = undefined
   creating.value = true
+  const submitted = title.value
   try {
     await createTodo(parsed.data)
-    title.value = ''
+    if (title.value === submitted) title.value = ''
   }
   catch {
     toast.add({ title: 'Unexpected Error', color: 'error' })

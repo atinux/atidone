@@ -36,6 +36,7 @@ const { onCreateError, onRowError } = useTodoFx(optimisticTodos)
 const title = ref('')
 const titleError = ref<string>()
 const rowErrors = reactive(new Map<number, string>())
+const latestRowRequest = new Map<number, number>()
 
 const completedCount = computed(() => optimisticTodos.value.filter(todo => todo.completed).length)
 
@@ -46,10 +47,13 @@ function applyPatch(apply: (list: Todo[]) => Todo[]) {
   const id = ++nextPatchId
   inFlight++
   patches.value = [...patches.value, { id, apply }]
-  return () => {
-    inFlight--
-    patches.value = patches.value.filter(patch => patch.id !== id)
-    syncedTodos.value = todos.value ?? []
+  return {
+    id,
+    settle: () => {
+      inFlight--
+      patches.value = patches.value.filter(patch => patch.id !== id)
+      syncedTodos.value = todos.value ?? []
+    }
   }
 }
 
@@ -66,7 +70,7 @@ async function addTodo() {
 
   const tempId = --nextTemporaryId
   const text = parsed.data.title
-  const settle = applyPatch(list => [
+  const { settle } = applyPatch(list => [
     ...list,
     { id: tempId, title: text, completed: 0, createdAt: new Date(), userId: user.value!.id }
   ])
@@ -76,6 +80,7 @@ async function addTodo() {
   }
   catch {
     settle()
+    if (!title.value) title.value = text
     toast.add({ title: 'Unexpected Error', color: 'error' })
     onCreateError()
     return
@@ -86,36 +91,48 @@ async function addTodo() {
 async function toggle(todo: Todo) {
   rowErrors.delete(todo.id)
   const completed = !todo.completed
-  const settle = applyPatch(list =>
+  const { id, settle } = applyPatch(list =>
     list.map(t => t.id === todo.id ? { ...t, completed: completed ? 1 : 0 } : t)
   )
+  latestRowRequest.set(todo.id, id)
 
   try {
     await toggleTodo({ id: todo.id, completed })
   }
   catch (error) {
     settle()
-    rowErrors.set(todo.id, getErrorMessage(error))
-    onRowError(todo.id)
+    if (latestRowRequest.get(todo.id) === id) {
+      rowErrors.set(todo.id, getErrorMessage(error))
+      onRowError(todo.id)
+    }
     return
   }
   settle()
+  if (latestRowRequest.get(todo.id) === id) {
+    rowErrors.delete(todo.id)
+  }
 }
 
 async function remove(todo: Todo) {
   rowErrors.delete(todo.id)
-  const settle = applyPatch(list => list.filter(t => t.id !== todo.id))
+  const { id, settle } = applyPatch(list => list.filter(t => t.id !== todo.id))
+  latestRowRequest.set(todo.id, id)
 
   try {
     await deleteTodo({ id: todo.id })
   }
   catch (error) {
     settle()
-    rowErrors.set(todo.id, getErrorMessage(error))
-    onRowError(todo.id)
+    if (latestRowRequest.get(todo.id) === id) {
+      rowErrors.set(todo.id, getErrorMessage(error))
+      onRowError(todo.id)
+    }
     return
   }
   settle()
+  if (latestRowRequest.get(todo.id) === id) {
+    rowErrors.delete(todo.id)
+  }
 }
 </script>
 

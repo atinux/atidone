@@ -1121,10 +1121,18 @@ export function useBrutalistFx() {
 export function useTodoFx(todos: Ref<Todo[] | undefined>) {
   const { triggerAdd, triggerConfirm, triggerComplete, triggerUncheck, triggerDelete, triggerAllClear, triggerError } = useBrutalistFx()
   const failedIds = new Set<number>()
+  let disposed = false
+
+  if (import.meta.client) {
+    onScopeDispose(() => {
+      disposed = true
+    })
+  }
 
   function onCreateError() {
-    if (!import.meta.client) return
+    if (!import.meta.client || disposed) return
     void nextTick(() => {
+      if (disposed) return
       const inputEl = document.querySelector<HTMLElement>('form input[name="title"]')
         ?? document.querySelector<HTMLElement>('form')
       triggerError(inputEl?.getBoundingClientRect() ?? null)
@@ -1132,10 +1140,11 @@ export function useTodoFx(todos: Ref<Todo[] | undefined>) {
   }
 
   function onRowError(id: number) {
-    if (!import.meta.client) return
+    if (!import.meta.client || disposed) return
     failedIds.add(id)
     void nextTick(() => {
       failedIds.delete(id)
+      if (disposed) return
       const rowEl = document.querySelector<HTMLElement>(`[data-todo-id="${id}"]`)
       triggerError(rowEl?.getBoundingClientRect() ?? null)
     })
