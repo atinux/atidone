@@ -15,7 +15,7 @@ allowBuilds:
   workerd: true
 
 minimumReleaseAgeExclude:
-  - '@nuxthub/functions@0.3.0'
+  - '@nuxthub/functions@0.5.0'
   - 'nuxt@5.0.0-alpha.0'
   - '@nuxt/kit@5.0.0-alpha.0'
   - '@nuxt/schema@5.0.0-alpha.0'

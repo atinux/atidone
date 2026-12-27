@@ -4,14 +4,14 @@ import { db, schema } from 'hub:db'
 import { and, eq } from 'drizzle-orm'
 
 // List todos for the current user
-export const listTodos = defineQuery(async ({ event }) => {
+export const listTodos = defineQuery(async (event) => {
   const { user } = await requireUserSession(event)
 
   return db.select().from(schema.todos).where(eq(schema.todos.userId, user.id))
 })
 
-// Insert a todo for the current user, also without JavaScript through `<NuxtForm>`
-export const createTodo = defineForm(newTodoSchema, async ({ title }, { event, refresh }) => {
+// Insert a todo for the current user
+export const createTodo = defineAction(newTodoSchema, async ({ title }, event) => {
   const { user } = await requireUserSession(event)
 
   const todos = await db.insert(schema.todos).values({
@@ -20,7 +20,7 @@ export const createTodo = defineForm(newTodoSchema, async ({ title }, { event, r
     createdAt: new Date()
   }).returning()
 
-  refresh(listTodos)
+  listTodos.refresh()
   return todos[0]!
 })
 
@@ -28,7 +28,7 @@ export const createTodo = defineForm(newTodoSchema, async ({ title }, { event, r
 export const toggleTodo = defineAction(z.object({
   id: z.number().int(),
   completed: z.boolean()
-}), async ({ id, completed }, { event, refresh }) => {
+}), async ({ id, completed }, event) => {
   const { user } = await requireUserSession(event)
 
   const updatedTodos = await db.update(schema.todos).set({
@@ -42,14 +42,14 @@ export const toggleTodo = defineAction(z.object({
   if (!todo) {
     throw createError({ status: 404, message: 'Todo not found' })
   }
-  refresh(listTodos)
+  listTodos.refresh()
   return todo
 })
 
 // Delete a todo for the current user
 export const deleteTodo = defineAction(z.object({
   id: z.number().int()
-}), async ({ id }, { event, refresh }) => {
+}), async ({ id }, event) => {
   const { user } = await requireUserSession(event)
 
   const deletedTodos = await db.delete(schema.todos).where(and(
@@ -61,6 +61,6 @@ export const deleteTodo = defineAction(z.object({
   if (!deletedTodo) {
     throw createError({ status: 404, message: 'Todo not found' })
   }
-  refresh(listTodos)
+  listTodos.refresh()
   return deletedTodo
 })

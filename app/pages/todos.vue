@@ -4,12 +4,74 @@ definePageMeta({
 })
 
 const toast = useToast()
-const { data: todos } = await useServerQuery(listTodos)
-const { title } = createTodo.fields
+const { data: todos } = await useAsyncData(listTodos)
+const { onCreateError, onRowError } = useTodoFx(todos)
 
-useTodoFx(todos)
+const title = ref('')
+const titleError = ref<string>()
+const creating = ref(false)
+const toggling = reactive(new Set<number>())
+const deleting = reactive(new Set<number>())
+const rowErrors = reactive(new Map<number, string>())
 
 const completedCount = computed(() => todos.value?.filter(todo => todo.completed).length ?? 0)
+
+async function addTodo() {
+  if (creating.value) return
+  const parsed = newTodoSchema.safeParse({ title: title.value })
+  if (!parsed.success) {
+    titleError.value = parsed.error.issues[0]?.message
+    onCreateError()
+    return
+  }
+
+  titleError.value = undefined
+  creating.value = true
+  const submitted = title.value
+  try {
+    await createTodo(parsed.data)
+    if (title.value === submitted) title.value = ''
+  }
+  catch {
+    toast.add({ title: 'Unexpected Error', color: 'error' })
+    onCreateError()
+  }
+  finally {
+    creating.value = false
+  }
+}
+
+async function toggle(todo: Todo, completed: boolean) {
+  if (toggling.has(todo.id)) return
+  rowErrors.delete(todo.id)
+  toggling.add(todo.id)
+  try {
+    await toggleTodo({ id: todo.id, completed })
+  }
+  catch (error) {
+    rowErrors.set(todo.id, getErrorMessage(error))
+    onRowError(todo.id)
+  }
+  finally {
+    toggling.delete(todo.id)
+  }
+}
+
+async function remove(todo: Todo) {
+  if (deleting.has(todo.id)) return
+  rowErrors.delete(todo.id)
+  deleting.add(todo.id)
+  try {
+    await deleteTodo({ id: todo.id })
+  }
+  catch (error) {
+    rowErrors.set(todo.id, getErrorMessage(error))
+    onRowError(todo.id)
+  }
+  finally {
+    deleting.delete(todo.id)
+  }
+}
 </script>
 
 <template>
@@ -21,26 +83,24 @@ const completedCount = computed(() => todos.value?.filter(todo => todo.completed
       </span>
     </div>
 
-    <!-- works without JavaScript: the page posts to itself and renders the issues -->
-    <!-- @error is for a failed request, such as an expired session; field issues show under the input -->
-    <NuxtForm
-      :form="createTodo"
-      :preflight="newTodoSchema"
+    <form
       class="flex items-start gap-2"
-      @error="toast.add({ title: 'Unexpected Error', color: 'error' })"
+      @submit.prevent="addTodo"
     >
       <UFormField
-        :error="title.issues()?.[0]?.message"
+        :error="titleError"
         class="flex-1"
       >
         <UInput
-          v-bind="title.as('text')"
+          v-model="title"
+          name="title"
           size="lg"
           class="w-full"
           placeholder="Make a Nuxt demo"
           aria-label="Todo title"
           autocomplete="off"
           autofocus
+          @update:model-value="titleError = undefined"
         />
       </UFormField>
 
@@ -51,10 +111,10 @@ const completedCount = computed(() => todos.value?.filter(todo => todo.completed
         size="lg"
         icon="i-lucide-plus"
         label="Add"
-        :loading="createTodo.pending"
+        :loading="creating"
         @mousedown.prevent
       />
-    </NuxtForm>
+    </form>
 
     <ul
       v-if="todos?.length"
@@ -76,19 +136,19 @@ const completedCount = computed(() => todos.value?.filter(todo => todo.completed
             :class="todo.completed ? 'line-through text-muted' : 'text-highlighted'"
           >{{ todo.title }}</span>
           <p
-            v-if="toggleTodo.for(todo.id).error || deleteTodo.for(todo.id).error"
+            v-if="rowErrors.get(todo.id)"
             class="mt-1 font-mono text-xs text-error"
           >
-            {{ toggleTodo.for(todo.id).error?.message ?? deleteTodo.for(todo.id).error?.message }}
+            {{ rowErrors.get(todo.id) }}
           </p>
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
           <USwitch
             :model-value="Boolean(todo.completed)"
-            :loading="toggleTodo.for(todo.id).pending"
+            :loading="toggling.has(todo.id)"
             :aria-label="todo.completed ? `Mark ${todo.title} incomplete` : `Mark ${todo.title} complete`"
-            @update:model-value="toggleTodo.for(todo.id).execute({ id: todo.id, completed: $event })"
+            @update:model-value="toggle(todo, $event)"
           />
 
           <UButton
@@ -98,8 +158,8 @@ const completedCount = computed(() => todos.value?.filter(todo => todo.completed
             square
             icon="i-lucide-x"
             :aria-label="`Delete ${todo.title}`"
-            :loading="deleteTodo.for(todo.id).pending"
-            @click="deleteTodo.for(todo.id).execute({ id: todo.id })"
+            :loading="deleting.has(todo.id)"
+            @click="remove(todo)"
           />
         </div>
       </li>

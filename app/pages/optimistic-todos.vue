@@ -3,40 +3,136 @@ definePageMeta({
   middleware: 'auth'
 })
 
+interface TodoPatch {
+  id: number
+  apply: (list: Todo[]) => Todo[]
+}
+
 const toast = useToast()
 const { user } = useUserSession()
 
 // the same entry as /todos, so writes on either page show on both
-const { data: todos } = await useServerQuery(listTodos)
-const { title } = createTodo.fields
+const { data: todos } = await useAsyncData(listTodos)
 
-useTodoFx(todos)
-
-const completedCount = computed(() => todos.value?.filter(todo => todo.completed).length ?? 0)
-
-// Each write shows its change at once. The response sends `listTodos` back, and its data replaces
-// the change in the same render; a failure removes only this write's change.
-
+const syncedTodos = ref<Todo[]>(todos.value ?? [])
+const patches = ref<TodoPatch[]>([])
+let inFlight = 0
+let nextPatchId = 0
 // a negative id marks a todo the server hasn't saved yet
 let nextTemporaryId = 0
-function addTodo({ title: text }: { title: string }) {
-  const id = --nextTemporaryId
-  return [
-    listTodos.withOverride(list => [...list, { id, title: text.trim(), completed: 0, createdAt: new Date(), userId: user.value!.id }])
-  ]
+
+watch(todos, (next) => {
+  if (inFlight === 0) {
+    syncedTodos.value = next ?? []
+  }
+})
+
+const optimisticTodos = computed(() =>
+  patches.value.reduce((list, patch) => patch.apply(list), syncedTodos.value)
+)
+
+const { onCreateError, onRowError } = useTodoFx(optimisticTodos)
+
+const title = ref('')
+const titleError = ref<string>()
+const rowErrors = reactive(new Map<number, string>())
+const latestRowRequest = new Map<number, number>()
+
+const completedCount = computed(() => optimisticTodos.value.filter(todo => todo.completed).length)
+
+// Each write layers an optimistic patch over the server list. When the action resolves,
+// `listTodos.refresh()` has already updated `todos`; removing the patch and syncing in the same
+// turn swaps temporary rows cleanly, and a failure drops only this write's patch.
+function applyPatch(apply: (list: Todo[]) => Todo[]) {
+  const id = ++nextPatchId
+  inFlight++
+  patches.value = [...patches.value, { id, apply }]
+  return {
+    id,
+    settle: () => {
+      inFlight--
+      patches.value = patches.value.filter(patch => patch.id !== id)
+      syncedTodos.value = todos.value ?? []
+    }
+  }
 }
 
-// a failure shows under the todo, from `.for(todo.id).error`
-function toggle(todo: Todo) {
-  toggleTodo.for(todo.id).execute({ id: todo.id, completed: !todo.completed }).updates(
-    listTodos.withOverride(list => list.map(t => t.id === todo.id ? { ...t, completed: t.completed ? 0 : 1 } : t))
-  )
+async function addTodo() {
+  const parsed = newTodoSchema.safeParse({ title: title.value })
+  if (!parsed.success) {
+    titleError.value = parsed.error.issues[0]?.message
+    onCreateError()
+    return
+  }
+
+  titleError.value = undefined
+  title.value = ''
+
+  const tempId = --nextTemporaryId
+  const text = parsed.data.title
+  const { settle } = applyPatch(list => [
+    ...list,
+    { id: tempId, title: text, completed: 0, createdAt: new Date(), userId: user.value!.id }
+  ])
+
+  try {
+    await createTodo({ title: text })
+  }
+  catch {
+    settle()
+    if (!title.value) title.value = text
+    toast.add({ title: 'Unexpected Error', color: 'error' })
+    onCreateError()
+    return
+  }
+  settle()
 }
 
-function remove(todo: Todo) {
-  deleteTodo.for(todo.id).execute({ id: todo.id }).updates(
-    listTodos.withOverride(list => list.filter(t => t.id !== todo.id))
+async function toggle(todo: Todo) {
+  rowErrors.delete(todo.id)
+  const completed = !todo.completed
+  const { id, settle } = applyPatch(list =>
+    list.map(t => t.id === todo.id ? { ...t, completed: completed ? 1 : 0 } : t)
   )
+  latestRowRequest.set(todo.id, id)
+
+  try {
+    await toggleTodo({ id: todo.id, completed })
+  }
+  catch (error) {
+    settle()
+    if (latestRowRequest.get(todo.id) === id) {
+      rowErrors.set(todo.id, getErrorMessage(error))
+      onRowError(todo.id)
+    }
+    return
+  }
+  settle()
+  if (latestRowRequest.get(todo.id) === id) {
+    rowErrors.delete(todo.id)
+  }
+}
+
+async function remove(todo: Todo) {
+  rowErrors.delete(todo.id)
+  const { id, settle } = applyPatch(list => list.filter(t => t.id !== todo.id))
+  latestRowRequest.set(todo.id, id)
+
+  try {
+    await deleteTodo({ id: todo.id })
+  }
+  catch (error) {
+    settle()
+    if (latestRowRequest.get(todo.id) === id) {
+      rowErrors.set(todo.id, getErrorMessage(error))
+      onRowError(todo.id)
+    }
+    return
+  }
+  settle()
+  if (latestRowRequest.get(todo.id) === id) {
+    rowErrors.delete(todo.id)
+  }
 }
 </script>
 
@@ -45,29 +141,28 @@ function remove(todo: Todo) {
     <div class="flex items-center justify-between gap-2 font-mono text-xs uppercase tracking-[0.08em] text-muted">
       <span>Optimistic UI</span>
       <span class="tabular-nums text-highlighted font-medium">
-        {{ completedCount }}/{{ todos?.length ?? 0 }} done
+        {{ completedCount }}/{{ optimisticTodos.length }} done
       </span>
     </div>
 
-    <NuxtForm
-      :form="createTodo"
-      :preflight="newTodoSchema"
-      :updates="addTodo"
+    <form
       class="flex items-start gap-2"
-      @error="toast.add({ title: 'Unexpected Error', color: 'error' })"
+      @submit.prevent="addTodo"
     >
       <UFormField
-        :error="title.issues()?.[0]?.message"
+        :error="titleError"
         class="flex-1"
       >
         <UInput
-          v-bind="title.as('text')"
+          v-model="title"
+          name="title"
           size="lg"
           class="w-full"
           placeholder="Make a Nuxt demo"
           aria-label="Todo title"
           autocomplete="off"
           autofocus
+          @update:model-value="titleError = undefined"
         />
       </UFormField>
 
@@ -80,14 +175,14 @@ function remove(todo: Todo) {
         label="Add"
         @mousedown.prevent
       />
-    </NuxtForm>
+    </form>
 
     <ul
-      v-if="todos?.length"
+      v-if="optimisticTodos.length"
       class="border-t border-default divide-y divide-default"
     >
       <li
-        v-for="(todo, index) of todos"
+        v-for="(todo, index) of optimisticTodos"
         :key="todo.id"
         :data-todo-id="todo.id"
         class="flex items-center gap-3 py-3"
@@ -111,10 +206,10 @@ function remove(todo: Todo) {
             />
           </div>
           <p
-            v-if="toggleTodo.for(todo.id).error || deleteTodo.for(todo.id).error"
+            v-if="rowErrors.get(todo.id)"
             class="mt-1 font-mono text-xs text-error"
           >
-            {{ toggleTodo.for(todo.id).error?.message ?? deleteTodo.for(todo.id).error?.message }}
+            {{ rowErrors.get(todo.id) }}
           </p>
         </div>
 
